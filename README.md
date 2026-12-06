@@ -2,6 +2,8 @@
 
 ThinkTank AI is a responsive multi-agent workspace backed by Cerebras Inference. It supports the existing server environment key and session-only Bring Your Own Key credentials.
 
+[Open the live demo](https://thinktank-ai.onrender.com)
+
 ## Features
 
 - Six specialised streamed agents: Researcher, Innovator, Critic, Engineer, Strategist, and Synthesiser.
