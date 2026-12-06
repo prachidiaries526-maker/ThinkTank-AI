@@ -12,7 +12,7 @@
     "lint": "eslint src server vite.config.ts eslint.config.js",
     "build": "npm run build:api && tsc -b && vite build",
     "build:api": "tsc -p server/tsconfig.json",
-    "start": "node server/dist/index.js",
+    "start": "node server/dist/index.js --serve-web",
     "test": "npm run build:api && node --test --test-isolation=none server/dist/api.test.js"
   },
   "dependencies": {

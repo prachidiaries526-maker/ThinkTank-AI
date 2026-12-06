@@ -32,11 +32,23 @@ React, Vite, TypeScript, Tailwind CSS, Node.js, Express, the official Cerebras N
 
 Get a key from [Cerebras Cloud](https://cloud.cerebras.ai/). If you leave `CEREBRAS_API_KEY` empty, the app still starts and presents a setup screen. You can enter a key under **Settings → API Configuration** without changing source code or rebuilding.
 
+## Deploy on Render
+
+[Deploy to Render](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Fprachidiaries526-maker%2FThinkTank-AI)
+
+1. In Render, create a Blueprint from this repository’s `main` branch. Render reads [render.yaml](./render.yaml) and provisions a single web service on the free plan.
+2. Leave `CEREBRAS_API_KEY` unset for a public demo. Visitors can enter their own key in **Settings → API Configuration**, select **Test Connection**, then start an analysis. If you set a server key in the Render dashboard, anyone who can reach the service can use its quota. You can also set `CEREBRAS_MODEL` there to change the default.
+3. Open the service’s HTTPS URL after the deploy succeeds. Render checks `/healthz` without calling Cerebras. Use the service URL as the live demo link.
+
+Render installs the build dependencies and runs `npm run build`. At runtime, `npm start` serves the React app and streaming API on the same origin using Render’s `PORT`. BYOK uses a Secure, HttpOnly cookie on HTTPS and keeps the key in server memory. A restart or redeploy clears the key, and the free service can take time to wake up after inactivity.
+
+To preview the production build locally, run `npm ci --include=dev`, `npm run build`, then `npm start`. Open `http://localhost:8787`, or use the port from your environment. Stop the development API first if it is using the same port.
+
 ## API keys and privacy
 
 - A session key takes precedence over `CEREBRAS_API_KEY` and is kept in server memory for up to eight hours behind a random HttpOnly, SameSite=Strict session cookie.
 - The browser sends a newly entered key to the local Express API in the `X-Cerebras-API-Key` header for connection testing. The key is never put in a URL or request body. After validation, inference requests use the server-side session credential.
-- The server uses a request-scoped Cerebras client. It does not persist or cache user keys and does not log request headers or provider errors.
+- The server uses a request-scoped Cerebras client. It keeps user keys only in session memory and does not log request headers or provider errors.
 - Cerebras SDK `DEBUG=true` request logging is disabled by the server because SDK debug logs include authorization headers.
 - Environment credentials are read on the server and are never returned to the browser.
 - No credential, session, agent configuration, or preference is written to browser storage or a database. Use Settings to remove a session key before expiry.

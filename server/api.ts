@@ -200,6 +200,10 @@ export function createApiApp(options: ApiOptions): Express {
   }, 60_000);
   sessionCleanup.unref();
   app.disable('x-powered-by');
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   app.use(express.json({ limit: '20kb' }));
 
   app.get('/api/config', (req, res) => {
@@ -315,13 +319,15 @@ export function createApiApp(options: ApiOptions): Express {
     const client = options.createClient(credential.key, options.requestTimeoutMs ?? 60_000);
     res.status(200);
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache, no-transform');
-    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('Cache-Control', 'no-store, no-transform');
+    res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders();
 
     let disconnected = false;
     const activeStreams = new Set<CompletionStream>();
+    const heartbeat = setInterval(() => res.write(': keep-alive\n\n'), 15_000);
     res.on('close', () => {
+      clearInterval(heartbeat);
       if (res.writableEnded) return;
       disconnected = true;
       for (const stream of activeStreams) stream.controller?.abort();
@@ -354,6 +360,10 @@ export function createApiApp(options: ApiOptions): Express {
           reasoning_effort: 'low',
           temperature: 0.65,
         });
+        if (disconnected) {
+          stream.controller?.abort();
+          return { text, ok: false, fatal: false };
+        }
         streamHandle = stream;
         activeStreams.add(stream);
         for await (const rawChunk of stream) {
@@ -496,6 +506,7 @@ export function createApiApp(options: ApiOptions): Express {
         sendEvent(res, { type: 'run_done', ok: results.get('synthesiser')?.ok ?? false, ...summary });
       }
     } finally {
+      clearInterval(heartbeat);
       if (!disconnected && !res.writableEnded) res.end();
     }
   });

@@ -210,6 +210,7 @@ test('connection test supports request-scoped keys and returns only available mo
       { 'X-Cerebras-API-Key': 'session-key-one' },
     );
     assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
     const payload = (await response.json()) as { source: string; models: Array<{ id: string }> };
     assert.equal(payload.source, 'session');
     assert.deepEqual(
@@ -220,6 +221,7 @@ test('connection test supports request-scoped keys and returns only available mo
     const setCookie = response.headers.get('set-cookie');
     assert.ok(setCookie?.includes('HttpOnly'));
     assert.ok(setCookie?.includes('SameSite=Strict'));
+    if (process.env.NODE_ENV === 'production') assert.match(setCookie ?? '', /; Secure\b/);
     assert.doesNotMatch(setCookie ?? '', /session-key-one/);
     const sessionCookie = setCookie?.split(';')[0];
     assert.ok(sessionCookie);
@@ -300,6 +302,9 @@ test('six-agent workflow streams, respects dependencies and concurrency settings
       { Cookie: sessionCookie, 'X-Cerebras-Model': 'qwen-3.8-27b' },
     );
     assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type') ?? '', /^text\/event-stream/);
+    assert.equal(response.headers.get('cache-control'), 'no-store, no-transform');
+    assert.equal(response.headers.get('x-accel-buffering'), 'no');
     const text = await response.text();
     const events = parseEvents(text);
     const starts = events.filter((event) => event.type === 'agent_start').map((event) => event.agent);
